@@ -1,0 +1,41 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IG DM Automations</title>
+<style>body{font-family:system-ui;max-width:860px;margin:20px auto;padding:0 12px;background:#111;color:#eee}
+input,textarea,select{width:100%;padding:8px;margin:4px 0 10px;background:#222;color:#eee;border:1px solid #444;border-radius:6px;box-sizing:border-box}
+button{padding:8px 14px;border:0;border-radius:6px;background:#7c3aed;color:#fff;cursor:pointer}
+.card{background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:14px;margin:12px 0}small{color:#999}.row{display:flex;gap:10px}.row>*{flex:1}
+pre{white-space:pre-wrap;font-size:12px;color:#aaa}</style></head><body>
+<h2>אוטומציות אינסטגרם</h2>
+<div id="status"></div>
+<div class="card"><h3 id="ftitle">אוטומציה חדשה</h3>
+<input type="hidden" id="aid">
+<label>שם</label><input id="name">
+<div class="row"><div><label>טריגר</label><select id="trigger"><option value="comment">תגובה לפוסט</option><option value="dm_keyword">מילת מפתח ב-DM</option><option value="story_reply">תגובה לסטורי</option></select></div>
+<div><label>פוסט</label><select id="mediaId"><option value="all">כל הפוסטים</option></select></div></div>
+<label>מילות מפתח (מופרדות בפסיק, ריק = כל תגובה)</label><input id="keywords" placeholder="remix, link, קישור">
+<div class="row"><div><label>התאמה</label><select id="matchMode"><option value="contains">מכיל</option><option value="exact">זהה בדיוק</option></select></div>
+<div><label>פעם אחת לכל משתמש</label><select id="oncePerUser"><option value="1">כן</option><option value="">לא</option></select></div></div>
+<label>הודעת DM (אפשר כמה לינקים; {username} לשם)</label><textarea id="message" rows="4"></textarea>
+<label>תגובות פומביות לתגובה (שורה לכל אפשרות, ריק = בלי)</label><textarea id="publicReplies" rows="2" placeholder="שלחתי לך DM 🔥"></textarea>
+<label>הודעת מעקב (ריק = בלי)</label><textarea id="followText" rows="2"></textarea>
+<label>שעות עד מעקב</label><input id="followHours" type="number" value="1">
+<small>מעקב נשלח רק אם המשתמש ענה לך ב-24 השעות האחרונות (חוק של Meta).</small><br><br>
+<button onclick="saveA()">שמור</button> <button onclick="reset()" style="background:#444">נקה</button></div>
+<div id="list"></div><h3>פעילות אחרונה</h3><pre id="events"></pre>
+<script>
+let S;const $=i=>document.getElementById(i);
+async function load(){S=await (await fetch('/api/state')).json();
+$('status').innerHTML=(S.configured?'✅ מחובר':'⚠️ חסרים משתני סביבה')+` · Webhook: <code>${S.webhookUrl}</code> · בתור: ${S.queue}`;
+$('list').innerHTML=S.automations.map(a=>{const s=S.stats[a.id]||{};return `<div class="card"><b>${a.name}</b> <small>${a.trigger} · ${(a.keywords||[]).join(', ')||'הכל'}</small><br><small>נשלחו: ${s.sent} · קליקים: ${s.clicks} · שגיאות: ${s.errors}</small><br>
+<button onclick='edit("${a.id}")'>ערוך</button> <button onclick='tog("${a.id}")' style="background:#444">${a.enabled?'השבת':'הפעל'}</button> <button onclick='del("${a.id}")' style="background:#a33">מחק</button></div>`}).join('');
+$('events').textContent=S.events.map(e=>new Date(e.t).toLocaleString()+' '+e.type+' '+(e.error||e.text||'')).join('\n');}
+async function media(){try{const j=await (await fetch('/api/media')).json();for(const m of j.data||[]){const o=document.createElement('option');o.value=m.id;o.textContent=(m.caption||m.media_type).slice(0,50);$('mediaId').appendChild(o)}}catch{}}
+function form(){return{id:$('aid').value||undefined,name:$('name').value,enabled:true,trigger:$('trigger').value,mediaId:$('mediaId').value,keywords:$('keywords').value.split(',').map(x=>x.trim()).filter(Boolean),matchMode:$('matchMode').value,oncePerUser:!!$('oncePerUser').value,message:$('message').value,publicReplies:$('publicReplies').value.split('\n').filter(Boolean),followUp:$('followText').value?{text:$('followText').value,afterHours:+$('followHours').value||1}:null}}
+async function post(a){await fetch('/api/automation',{method:'POST',body:JSON.stringify(a)});load()}
+async function saveA(){const a=form();if(a.id){const o=S.automations.find(x=>x.id===a.id);a.enabled=o.enabled}await post(a);reset()}
+function reset(){for(const i of['aid','name','keywords','message','publicReplies','followText'])$(i).value=''}
+function edit(i){const a=S.automations.find(x=>x.id===i);$('aid').value=a.id;$('name').value=a.name;$('trigger').value=a.trigger;$('mediaId').value=a.mediaId;$('keywords').value=(a.keywords||[]).join(', ');$('matchMode').value=a.matchMode;$('oncePerUser').value=a.oncePerUser?'1':'';$('message').value=a.message;$('publicReplies').value=(a.publicReplies||[]).join('\n');$('followText').value=a.followUp?.text||'';$('followHours').value=a.followUp?.afterHours||1;scrollTo(0,0)}
+async function tog(i){const a=S.automations.find(x=>x.id===i);a.enabled=!a.enabled;post(a)}
+async function del(i){if(confirm('למחוק?')){await fetch('/api/automation?id='+i,{method:'DELETE'});load()}}
+load();media();setInterval(load,15000);
+</script></body></html>
