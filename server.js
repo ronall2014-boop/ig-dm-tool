@@ -168,7 +168,7 @@ http.createServer(async (req, res) => {
       for (const c of db.clicks) if (stats[c.autoId]) stats[c.autoId].clicks++;
       return json(res, 200, { automations: db.automations, stats, queue: db.queue.length, events: db.events.slice(-60).reverse(), webhookUrl: `${BASE}/webhook`, configured: !!(E.IG_ACCESS_TOKEN && E.IG_USER_ID && E.APP_SECRET) });
     }
-    if (u.pathname === '/api/media') { const j = await api(`/${E.IG_USER_ID}/media?fields=id,caption,permalink,media_type,timestamp&limit=100`, null, 'GET'); return json(res, 200, j); }
+    if (u.pathname === '/api/media') { const j = await api(`/${E.IG_USER_ID}/media?fields=id,caption,permalink,media_type,media_url,thumbnail_url,timestamp&limit=100`, null, 'GET'); return json(res, 200, j); }
     if (u.pathname === '/api/automation' && req.method === 'POST') {
       const a = JSON.parse((await readBody(req)).toString());
       if (a.id) { const i = db.automations.findIndex(x => x.id === a.id); if (i >= 0) db.automations[i] = a; } else { a.id = id(); db.automations.push(a); }
