@@ -11,7 +11,8 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:'Heebo',system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.28),transparent 60%),radial-gradient(800px 500px at 0% 0%,rgba(255,46,147,.18),transparent 55%),var(--bg);color:var(--text);min-height:100vh}
 .wrap{max-width:920px;margin:0 auto;padding:20px 14px 60px}
-header{text-align:center;padding:26px 0 10px}
+header{text-align:center;padding:26px 0 10px;position:relative}
+.lo{position:absolute;top:10px;left:0;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:4px 12px;border-radius:99px}.lo:hover{color:var(--text);border-color:var(--violet)}
 .logo{font-family:'Bebas Neue','Heebo',sans-serif;font-size:64px;letter-spacing:10px;line-height:1;margin:0;background:linear-gradient(90deg,var(--pink),var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(139,92,246,.35)}
 .tag{color:var(--muted);letter-spacing:4px;font-size:12px;margin-top:6px}
 .eq{display:flex;justify-content:center;gap:4px;height:22px;align-items:flex-end;margin:12px 0 0}
@@ -83,6 +84,7 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--muted);background:#0d0b16;bo
 <body>
 <div class="wrap">
 <header>
+ <a href="/logout" class="lo" onclick="return confirm('להתנתק?')">התנתק</a>
  <h1 class="logo">RONALD</h1>
  <div class="tag">DJ · INSTAGRAM AUTOMATION</div>
  <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -155,7 +157,7 @@ let S;const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TR={comment:'תגובה לפוסט',dm_keyword:'מילת מפתח ב-DM',story_reply:'תגובה לסטורי'};
 async function load(){
- S=await (await fetch('/api/state')).json();
+ const r0=await fetch('/api/state');if(r0.status===401){location.reload();return}S=await r0.json();
  $('status').innerHTML='<span class="dot'+(S.configured?'':' warn')+'"></span><b>'+(S.configured?'מחובר':'חסרים משתני סביבה')+'</b><span>·</span><span>בתור לשליחה: '+esc(S.queue)+'</span><span>·</span><span dir="ltr">Webhook: '+esc(S.webhookUrl)+'</span>';
  $('count').textContent=S.automations.length;
  $('list').innerHTML=S.automations.length?S.automations.map(a=>{
